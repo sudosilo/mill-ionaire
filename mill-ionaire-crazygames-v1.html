@@ -255,6 +255,9 @@ header h1{letter-spacing:-.01em;}
 .uico{float:left;width:46px;height:46px;margin:0 8px 2px 0;background:#E4E9EE;border:2px solid var(--charcoal);}
 @media (prefers-reduced-motion:reduce){button{transition:none;}}
 </style>
+<script>
+function cgStore(){ try{ if(window.__cgReady&&window.CrazyGames&&window.CrazyGames.SDK&&window.CrazyGames.SDK.data) return window.CrazyGames.SDK.data; }catch(e){} return window.localStorage; }
+</script>
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 <body>
@@ -639,7 +642,7 @@ header h1{letter-spacing:-.01em;}
 </div>
 
 <script>
-(function(){
+window.__millBoot=function(){
   var lim={x:[-120,120],y:[-80,80],z:[-15,70],a:[-45,45]};
   var s={x:0,y:0,z:0,a:0,rpm:0};
   var step=1;
@@ -967,7 +970,7 @@ header h1{letter-spacing:-.01em;}
   // reads the save and throws away anything that is the wrong shape, so a damaged save never breaks the game
   function loadSave(){
     var o=null;
-    try{ var raw=localStorage.getItem(SAVEKEY); if(raw) o=JSON.parse(raw); }catch(e){ o=null; }
+    try{ var raw=cgStore().getItem(SAVEKEY); if(raw) o=JSON.parse(raw); }catch(e){ o=null; }
     if(!o||typeof o!=='object'||Array.isArray(o)) return;
     var f=freshSave(), k;
     for(k in f){
@@ -1027,7 +1030,7 @@ header h1{letter-spacing:-.01em;}
     G.tray=G.tray.filter(function(t){ return t&&typeof t.ch==='string'&&(t.ch===''||ALLCH.indexOf(t.ch)>=0)&&FINBY[t.fin]; }).slice(-24);
   }
   if(navigator.webdriver) window.millTest={G:function(){ return G; },fac:function(){ return fac; },demo:function(){ return demo; },machine:function(){ return machine; }};
-  function writeSave(){ if(resetting) return; try{ if(typeof demo!=='undefined') G.progOn=!!(demo.on&&demo.mode==='orders'); if(typeof lathe!=='undefined') G.lProgOn=!!lathe.prog.on; if(typeof brake!=='undefined') G.bProgOn=!!brake.prog.on; }catch(e){} try{ localStorage.setItem(SAVEKEY,JSON.stringify(G)); }catch(e){} }
+  function writeSave(){ if(resetting) return; try{ if(typeof demo!=='undefined') G.progOn=!!(demo.on&&demo.mode==='orders'); if(typeof lathe!=='undefined') G.lProgOn=!!lathe.prog.on; if(typeof brake!=='undefined') G.bProgOn=!!brake.prog.on; }catch(e){} try{ cgStore().setItem(SAVEKEY,JSON.stringify(G)); }catch(e){} }
 
   // the market cools off the longer the shop has been running
   function market(){ var h=G.played/3600; return 0.2+0.8*Math.exp(-h/4); }
@@ -4762,9 +4765,9 @@ header h1{letter-spacing:-.01em;}
     document.getElementById('doneScore').textContent=money(finalScore());
     var h=Math.floor(G.played/3600), mi=Math.floor((G.played%3600)/60);
     document.getElementById('doneStats').textContent='shipped '+(G.shipped||0)+' orders, made '+(G.made||0)+' parts, ran the shop for '+h+' hours '+mi+' minutes';
-    var t=''; try{ t=localStorage.getItem(TAGKEY)||''; }catch(e){}
+    var t=''; try{ t=cgStore().getItem(TAGKEY)||''; }catch(e){}
     document.getElementById('doneTag').value=t;
-    var lk=''; try{ lk=localStorage.getItem(LINKKEY)||''; }catch(e){}
+    var lk=''; try{ lk=cgStore().getItem(LINKKEY)||''; }catch(e){}
     document.getElementById('doneLink').value=lk;
     document.getElementById('doneMsg').textContent=finalScore()<1?'earn some money first, there is nothing to submit yet':'';
     document.getElementById('doneSubmit').disabled=finalScore()<1;
@@ -4810,7 +4813,7 @@ header h1{letter-spacing:-.01em;}
     if(!tag.trim()){ msg.textContent='put in a tag of up to three letters or numbers'; return; }
     var link=cleanLink(document.getElementById('doneLink').value);
     if(link.length>60){ msg.textContent=SCORE_ERRORS.link_too_long; return; }
-    try{ localStorage.setItem(TAGKEY,tag); localStorage.setItem(LINKKEY,document.getElementById('doneLink').value.trim()); }catch(e){}
+    try{ cgStore().setItem(TAGKEY,tag); cgStore().setItem(LINKKEY,document.getElementById('doneLink').value.trim()); }catch(e){}
     btn.disabled=true; msg.textContent='sending your score';
     var score=finalScore();
     scoresCall('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -4820,7 +4823,7 @@ header h1{letter-spacing:-.01em;}
       if(!r.ok){ msg.textContent=SCORE_ERRORS[r.error]||SCORE_ERRORS.offline; return; }
       // the score is in, so the business is retired and the next one starts fresh
       sheet('doneSheet',false);
-      try{ localStorage.removeItem(SAVEKEY); }catch(e){}
+      try{ cgStore().removeItem(SAVEKEY); }catch(e){}
       resetting=true;
       openBoard('your score is in','you placed number '+(r.rank||'?')+' with '+money(score)+'. The business is retired.',r.entry&&r.entry.id,true);
     });
@@ -4828,7 +4831,7 @@ header h1{letter-spacing:-.01em;}
   document.getElementById('boardNew').addEventListener('click',function(){ location.reload(); });
   document.getElementById('resetNo').addEventListener('click',function(){ sheet('resetSheet',false); });
   document.getElementById('resetYes').addEventListener('click',function(){
-    try{ localStorage.removeItem(SAVEKEY); }catch(e){}
+    try{ cgStore().removeItem(SAVEKEY); }catch(e){}
     G=freshSave(); resetting=true; location.reload();
   });
   var resetting=false;
@@ -4946,7 +4949,7 @@ header h1{letter-spacing:-.01em;}
     if(resumeB&&G.brake&&!brake.prog.on){ brake.prog.on=true; brake.prog.wait=0; syncBrakeBtns(); }
     writeSave();
   }
-})();
+};
 </script>
   
 <script>
@@ -4965,16 +4968,21 @@ header h1{letter-spacing:-.01em;}
     else if(!s.muteAudio&&isOff&&applyMute.forced) b.click();
     applyMute.forced=!!s.muteAudio;
   }
+  var booted=false;
+  function startGame(){ if(booted) return; booted=true; window.__millBoot(); }
   async function boot(){
-    if(!window.CrazyGames||!window.CrazyGames.SDK) return;
+    if(!window.CrazyGames||!window.CrazyGames.SDK){ startGame(); return; }
     try{
       await window.CrazyGames.SDK.init();
       sdk=window.CrazyGames.SDK;
+      if(!booted) window.__cgReady=true;
+      startGame();
       try{ sdk.game.loadingStop(); }catch(e){}
       try{ applyMute(sdk.game.settings); sdk.game.addSettingsChangeListener(applyMute); }catch(e){}
       window.cgPlay(!document.querySelector('.sheet.open'));
-    }catch(e){ sdk=null; }
+    }catch(e){ sdk=null; window.__cgReady=false; startGame(); }
   }
+  setTimeout(function(){ if(!booted){ window.__cgReady=false; startGame(); } },8000);
   if(document.readyState==='complete') boot(); else window.addEventListener('load',boot);
 })();
 </script>

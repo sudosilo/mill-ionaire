@@ -55,6 +55,12 @@ swap('html,body{margin:0;padding:0;}',
 swap("    if(!SPEAK){ toast('this browser cannot speak, pass this order',true); return; }",
      "    if(G.sound===false){ toast('sound is off, the word is '+o.word.toLowerCase()); return; }\n    if(!SPEAK){ toast('this browser cannot speak, pass this order',true); return; }")
 
+# saves go through the CrazyGames Data Module, so the game waits for the SDK before it boots
+swap("<script>\n(function(){\n  var lim=", "<script>\nwindow.__millBoot=function(){\n  var lim=")
+swap("    writeSave();\n  }\n})();\n</script>", "    writeSave();\n  }\n};\n</script>")
+html = html.replace('localStorage.', 'cgStore().')
+swap('</head>', '<script>\nfunction cgStore(){ try{ if(window.__cgReady&&window.CrazyGames&&window.CrazyGames.SDK&&window.CrazyGames.SDK.data) return window.CrazyGames.SDK.data; }catch(e){} return window.localStorage; }\n</script>\n</head>')
+
 # CrazyGames SDK, loaded in the head and started once the game is up
 swap('</head>', '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n</head>')
 
@@ -78,16 +84,21 @@ sdk_boot = r'''<script>
     else if(!s.muteAudio&&isOff&&applyMute.forced) b.click();
     applyMute.forced=!!s.muteAudio;
   }
+  var booted=false;
+  function startGame(){ if(booted) return; booted=true; window.__millBoot(); }
   async function boot(){
-    if(!window.CrazyGames||!window.CrazyGames.SDK) return;
+    if(!window.CrazyGames||!window.CrazyGames.SDK){ startGame(); return; }
     try{
       await window.CrazyGames.SDK.init();
       sdk=window.CrazyGames.SDK;
+      if(!booted) window.__cgReady=true;
+      startGame();
       try{ sdk.game.loadingStop(); }catch(e){}
       try{ applyMute(sdk.game.settings); sdk.game.addSettingsChangeListener(applyMute); }catch(e){}
       window.cgPlay(!document.querySelector('.sheet.open'));
-    }catch(e){ sdk=null; }
+    }catch(e){ sdk=null; window.__cgReady=false; startGame(); }
   }
+  setTimeout(function(){ if(!booted){ window.__cgReady=false; startGame(); } },8000);
   if(document.readyState==='complete') boot(); else window.addEventListener('load',boot);
 })();
 </script>
