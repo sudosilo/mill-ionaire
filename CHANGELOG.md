@@ -1,6 +1,6 @@
 Mill-ionaire changelog
 
-2026-11-30, crazygames v1. Added a CrazyGames build. Running mill-ionaire-crazygames-v1-build.py turns the newest game file into mill-ionaire-crazygames-v1.zip for the CrazyGames developer portal. That build drops the creator seal, donate pill and outside links, hides the outside high score board, lands new players straight on the mill, keeps text from being selected on phones, mutes the caller's voice with the sound button, and reports gameplay start and stop to the CrazyGames SDK, which can also mute the game.
+2026-11-30, v2026.11.30. Added a CrazyGames build that saves through the platform's data module. It drops the creator seal, donate pill and outside links, hides the outside high score board, and lands new players straight on the mill. Added covers and preview videos for the store listing.
 
 2026-11-11, v2026.11.11. Added an art pass. Every machine on the floor, in the warehouse, and in the shop now has shop manual style art, along with crew figures, painted bays, and a new street view. The mill, lathe, brake, and CNC are more detailed. Buttons feel pressable, the gauge row is tighter, and high score buttons hold still. Added a combined creator seal.
 
